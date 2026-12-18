@@ -1,6 +1,6 @@
-# CLAUDE.md: tilinthecloud.com
+# CLAUDE.md: thiagodefaria.com
 
-Source for **tilinthecloud.com**, the website for **TilinTheCloud BV** (Thiago de Faria's independent consulting practice, Netherlands).
+Source for **thiagodefaria.com**, the website of **Thiago de Faria**, independent consultant (Netherlands). The site speaks as the person. **TilinTheCloud BV** is the legal entity that contracts and invoices; it appears once per page, in the footer legal line, and nowhere else as a brand. The old domain `tilinthecloud.com` only redirects here. See ADR 0023.
 
 > **Coordination:** This repo is worked on by multiple agents. Before doing anything, read [BACKLOG.md](./BACKLOG.md) (the central task board) and follow its working agreement: claim tasks before starting, and record significant decisions as ADRs in [docs/decisions/](./docs/decisions/) (MADR format, one file per decision, append-only). New bugs and feature requests arrive as GitHub Issues labeled `triage`; triage them into the board per [CONTRIBUTING.md](./CONTRIBUTING.md). This CLAUDE.md holds the hard rules; BACKLOG.md holds the live state; the ADRs hold the durable decisions.
 
@@ -14,7 +14,7 @@ v1 is a **single static one-pager**. It has exactly three jobs:
 
 It is a **front door and conversion surface, NOT a content channel**. The writing lives on Substack ("Proof in the Pipeline", at writing.tilinthecloud.com). Do not turn this into a blog.
 
-It **replaces a redirect** that currently sends tilinthecloud.com → Thiago's personal LinkedIn (a credibility leak for cold buyers).
+It began (June 2026, at `tilinthecloud.com`) as the replacement for a redirect to Thiago's personal LinkedIn, a credibility leak for cold buyers.
 
 **Timebox: a weekend. Do not gold-plate.** Ship-fastest wins.
 
@@ -84,14 +84,15 @@ The lead is **AI governance in practice: governance that runs in the delivery sy
 
 ## Deploy target
 
-- **GitHub Pages**, served at the **apex domain `tilinthecloud.com`**.
-- Keep a **`CNAME`** file in the repo root containing `tilinthecloud.com`.
-- **DNS** (configured at the registrar, not in this repo):
+- **GitHub Pages**, served at the **apex domain `thiagodefaria.com`** (ADR 0023).
+- Keep a **`CNAME`** file in the repo root containing `thiagodefaria.com`.
+- **DNS for `thiagodefaria.com`** (configured at the registrar, not in this repo):
   - Four `A` records for the apex → GitHub Pages IPs: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`.
   - One `www` `CNAME` → the GitHub Pages host.
-  - One `writing` `CNAME` → Substack (`target.substack-custom-domains.com`) for the newsletter ("Proof in the Pipeline"). See ADR 0016.
-- **The apex stays on GitHub Pages. NEVER point `tilinthecloud.com` at Substack, and never enable Substack's "root domain redirect" (it would hijack the front-page site, the exact failure this project undoes).**
+- **`tilinthecloud.com` keeps its DNS zone unchanged.** Its apex stays on GitHub Pages, served by the redirect-only repo `tilinthecloud-redirect`, which forwards every path here. The zone still carries the mail records and the `writing` `CNAME` → Substack (`target.substack-custom-domains.com`) for the newsletter ("Proof in the Pipeline"). See ADR 0016.
+- **NEVER point either apex at Substack, and never enable Substack's "root domain redirect" (it would hijack the front-page site, the exact failure this project undoes).**
 - **Email MX is independent. DO NOT TOUCH email DNS.**
+- Gates: `scripts/check_pages.py` before every push; `scripts/check_cutover.sh` reads the live domains.
 
 ## Out of scope for v1
 

@@ -50,3 +50,4 @@ same session without touching the same file.
 | [0020](./0020-goatcounter-click-counting-by-source.md) | Count booking and email clicks by source with GoatCounter, not GA4 | Accepted |
 | [0021](./0021-lead-positioning-ai-governance-in-practice.md) | Lead positioning: AI governance in practice | Accepted |
 | [0022](./0022-newsletter-renamed-proof-in-the-pipeline.md) | Newsletter renamed "Proof in the Pipeline"; persona retired | Accepted |
+| [0023](./0023-front-door-moves-to-thiagodefaria-com.md) | Front door moves to thiagodefaria.com; the site speaks as Thiago de Faria | Accepted |
