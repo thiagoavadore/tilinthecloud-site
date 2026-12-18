@@ -29,7 +29,8 @@
     if (/(^|\.)linkedin\.com\//.test(ref)) return "linkedin";
     if (/substack\.com\/|writing\.tilinthecloud\.com\//.test(ref)) return "substack";
     if (/(^|\.)google\.[a-z.]+\//.test(ref)) return "google";
-    if (/tilinthecloud\.com\//.test(ref)) return "";
+    // Own pages, and the old domain that now only redirects here (ADR 0023)
+    if (/(thiagodefaria|tilinthecloud)\.com\//.test(ref)) return "";
     return "referral";
   }
 
