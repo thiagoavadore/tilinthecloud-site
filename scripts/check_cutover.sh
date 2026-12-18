@@ -56,6 +56,10 @@ check_old_site() {
   report $? "unknown paths on $OLD forward to the same path on $NEW"
   [ "$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "https://$OLD/assets/brand/social/og-cover.png")" = "200" ]
   report $? "the old share card URL still serves an image"
+  curl -sS -m 20 -o /dev/null -w '%{redirect_url}' "https://www.$OLD/" | grep -q "^https://$OLD/"
+  report $? "https://www.$OLD/ redirects to the old apex, which forwards"
+  curl -sS -m 20 -o /dev/null -w '%{redirect_url}' "http://$OLD/" | grep -q "^https://$OLD/"
+  report $? "http://$OLD/ redirects to https (Enforce HTTPS is on)"
 }
 
 case "${1:-all}" in

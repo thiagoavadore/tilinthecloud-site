@@ -22,6 +22,10 @@ SITE = "https://thiagodefaria.com"
 OLD_SITE = "https://tilinthecloud.com"
 PERSON = "Thiago de Faria"
 LEGAL_ENTITY = "TilinTheCloud BV (KvK 42106306)"
+# The old front door in any spelling: http or https, with or without www or a trailing slash.
+OLD_FRONT_DOOR = re.compile(r"(?:https?:)?//(?:www\.)?tilinthecloud\.com\b", re.I)
+# What deliberately keeps the old name (ADR 0023): the mailbox, the newsletter subdomain, the GoatCounter code.
+KEPT = re.compile(r"info@tilinthecloud\.com|writing\.tilinthecloud\.com|tilinthecloud\.goatcounter\.com", re.I)
 LAB_URL = f"{SITE}/delivery-lab/"
 LAB_OG = f"{SITE}/assets/brand/social/og-delivery-lab.png"
 
@@ -170,12 +174,12 @@ def g5_identity(pages):
     for name, html in pages:
         title = re.search(r"<title>([^<]+)</title>", html)
         report(bool(title) and PERSON in title.group(1), "G5", f"{name}: title names {PERSON}")
-        report(f"{OLD_SITE}/" not in html, "G5", f"{name}: no URL on the old tilinthecloud.com front door")
-        report("TilinTheCloud" not in block(html, "head"), "G5", f"{name}: head metadata does not use the company name as the brand")
+        report(OLD_FRONT_DOOR.search(html) is None, "G5", f"{name}: no URL on the old tilinthecloud.com front door")
+        report("tilinthecloud" not in KEPT.sub("", block(html, "head")).lower(), "G5", f"{name}: head metadata does not use the company name as the brand")
         report('src="/assets/brand/thiagodefaria-logo-site.svg" alt="thiago de faria"' in block(html, "header"), "G5", f"{name}: header logo is the thiago de faria lockup")
         legal = re.search(r'<p class="legal">(.*?)</p>', html, re.S)
         report(bool(legal) and PERSON in legal.group(1) and LEGAL_ENTITY in legal.group(1), "G5", f"{name}: footer names {PERSON} and {LEGAL_ENTITY}")
-        company_mentions = len(re.findall(r"TilinTheCloud", visible(html)))
+        company_mentions = len(re.findall(r"tilinthecloud", KEPT.sub("", visible(html)), re.I))
         report(company_mentions == 1, "G5", f"{name}: the company name appears once, in the footer legal line ({company_mentions})")
     site_name = [meta(html, "property", "og:site_name") for name, html in pages if name != "404.html"]
     report(all(n == PERSON for n in site_name), "G5", f"og:site_name is {PERSON}")

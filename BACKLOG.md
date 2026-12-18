@@ -179,31 +179,40 @@ task board and indexes them.
 **T44 cutover runbook.** The branch is ready and its gates are green; the steps below run in order.
 `scripts/check_cutover.sh` prints PASS/FAIL for every observation named here and changes nothing.
 
-1. `(needs: user, GoDaddy)` DNS for **thiagodefaria.com** only. Remove the forwarding or parked
+1. `(needs: user, GitHub + GoDaddy)` Verify both domains for GitHub Pages, so nobody else can claim
+   one while no repo holds it: github.com → Settings → Pages → Add a domain, for `thiagodefaria.com`
+   and for `tilinthecloud.com`, then add the `TXT` record GitHub shows for each at GoDaddy.
+2. `(needs: user, GoDaddy)` DNS for **thiagodefaria.com** only. Remove the forwarding or parked
    records, then add four `A` records for `@` → `185.199.108.153`, `185.199.109.153`,
    `185.199.110.153`, `185.199.111.153`, and one `CNAME` for `www` → `thiagoavadore.github.io`.
-   Leave the `tilinthecloud.com` zone alone. Observe: `scripts/check_cutover.sh dns` is green.
-2. Merge the branch to `main`, then set the Pages custom domain:
-   `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=thiagodefaria.com`.
-   Observe: `gh api repos/thiagoavadore/tilinthecloud-site/pages --jq '.cname, .https_certificate.state'`
-   prints `thiagodefaria.com` and, after some minutes, `approved`. Then turn on Enforce HTTPS:
-   `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -F https_enforced=true`.
-3. Publish the redirect repo so the old domain forwards (it is dark from step 2 until this lands):
+   In the `tilinthecloud.com` zone add nothing but the `TXT` record from step 1.
+   Observe: `scripts/check_cutover.sh dns` is green.
+3. Publish the redirect repo ahead of the switch, without a custom domain yet:
    `gh repo create thiagoavadore/tilinthecloud-redirect --public --source ~/dev/tilinthecloud-redirect --push`,
-   then `gh api -X POST repos/thiagoavadore/tilinthecloud-redirect/pages -f 'source[branch]=main' -f 'source[path]=/'`
-   and `gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -f cname=tilinthecloud.com`.
-   Enforce HTTPS there too once its certificate is approved.
-4. Observe: `scripts/check_cutover.sh` is green (new site, `www`, https, old-domain forwards, mail
+   then `gh api -X POST repos/thiagoavadore/tilinthecloud-redirect/pages -f 'source[branch]=main' -f 'source[path]=/'`.
+   Observe: `gh api repos/thiagoavadore/tilinthecloud-redirect/pages --jq .status` prints `built`.
+4. Switch, both halves back to back. The old domain is dark between them, and its https shows a
+   certificate error until GitHub has issued the new certificate (minutes).
+   - Merge the branch to `main`, then
+     `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=thiagodefaria.com`.
+   - In `~/dev/tilinthecloud-redirect`: `printf 'tilinthecloud.com\n' > CNAME`, commit, push, then
+     `gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -f cname=tilinthecloud.com`.
+5. Observe for each repo: `gh api repos/thiagoavadore/<repo>/pages --jq '.cname, .https_certificate.state'`
+   prints the domain and, after some minutes, `approved`. Then turn on Enforce HTTPS on both:
+   `gh api -X PUT repos/thiagoavadore/<repo>/pages -F https_enforced=true`.
+6. Observe: `scripts/check_cutover.sh` is green (new site, `www`, https, old-domain forwards, mail
    and `writing` records unchanged). Paste the output into the PR.
-5. `(needs: user)` Send one message through the contact form on thiagodefaria.com. If FormSubmit
-   mails an activation link to `info@tilinthecloud.com`, click it (ADR 0006).
-6. `(needs: user)` Point the outside links at the new domain: LinkedIn personal profile (website
+7. `(needs: user)` Send one message through the contact form on thiagodefaria.com. If FormSubmit
+   mails an activation link to the site mailbox, click it (ADR 0006).
+8. `(needs: user)` Point the outside links at the new domain: LinkedIn personal profile (website
    link, and the header image `assets/brand/social/linkedin-personal-header.png`), LinkedIn company
    page, Substack About and publication links, email signature, GitHub profile. Share one URL through
    LinkedIn Post Inspector to refresh the card.
-7. Close T44: move it to Done with the PR number and the pasted live check.
+9. Close T44: move it to Done with the PR number and the pasted live check.
 
-Rollback before step 3: `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=tilinthecloud.com`
+Rollback at step 4: clear the redirect repo's custom domain if it already holds the old one
+(`gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -F cname=null`), then
+`gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=tilinthecloud.com`
 and revert the merge; the old domain's DNS never changed.
 
 ### Todo / backlog
