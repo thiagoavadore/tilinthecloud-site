@@ -33,17 +33,17 @@ task board and indexes them.
 
 ## Status snapshot
 
-- **Where we are:** **LIVE** at https://tilinthecloud.com (and https://www.tilinthecloud.com,
-  which 301s to the apex). GitHub Pages serving with a valid Let's Encrypt cert
-  (CN=tilinthecloud.com) on all four edge IPs; Enforce HTTPS is on.
+- **Where we are:** **LIVE** at https://thiagodefaria.com (and https://www.thiagodefaria.com,
+  which 301s to the apex) since 2026-12-19. GitHub Pages serving with a valid Let's Encrypt cert
+  (CN=thiagodefaria.com, to 2027-03-19); Enforce HTTPS is on.
 - **Remote:** `git@github-personal:thiagoavadore/tilinthecloud-site.git` (uses the `github-personal`
   SSH alias from `~/.ssh/config`; plain `git@github.com` will not auth with the loaded key).
 - **Direction:** "Three-Body System" (Clash Display + Switzer, ink ground, copper accent,
   animated three-body mark). See ADR [0003](./docs/decisions/0003-three-body-visual-direction.md).
-- **Pending cutover (T44):** the branch `feat/personal-domain-front-door` moves the front door to
-  https://thiagodefaria.com and makes the site speak as Thiago de Faria (ADR 0023). Until T44's
-  runbook runs, production is still tilinthecloud.com.
-- **Last updated:** 2026-12-18 by `claude` (T44 opened: move to thiagodefaria.com, ADR 0023). Prior: 2026-09-23 by `claude` (T42 closed: AI-governance positioning live, PR #13, ADR 0021). Prior: 2026-09-15 (T38 closed: GoatCounter click counting live, PR #12, live check pasted). Prior: 2026-09-15 (T38 rewritten to GoatCounter + per-channel calendar links after the lead-gen brainstorm; T39 parked). Prior: 2026-09-15 (T41: accessibility and frontend pass, PR #11). Prior: 2026-09-14 (T40: Delivery Lab offer page at `/delivery-lab/`, page gates script, ADR 0019, PR #10). Prior: 2026-06-09 (T23 deferred; T29 split into T38 website-GA4 + T39 Substack-GA4 with setup instructions). Prior: (T37: brand-voice single source of truth moved to the private vault, ADR 0018; T36 + PR #6: contact reframed call-first, duplicate email cut, book-a-call icon cache-proofed). Prior: (T35: copy pass + proof strip expanded to thirteen named
+- **Old domain:** https://tilinthecloud.com forwards each path to thiagodefaria.com from the
+  redirect-only repo `thiagoavadore/tilinthecloud-redirect` (ADR 0023). Its DNS zone, the mailbox and
+  `writing.tilinthecloud.com` did not change.
+- **Last updated:** 2026-12-19 by `claude` (T44 closed: front door live at thiagodefaria.com, PR #18). Prior: 2026-12-18 by `claude` (T44 opened: move to thiagodefaria.com, ADR 0023). Prior: 2026-09-23 by `claude` (T42 closed: AI-governance positioning live, PR #13, ADR 0021). Prior: 2026-09-15 (T38 closed: GoatCounter click counting live, PR #12, live check pasted). Prior: 2026-09-15 (T38 rewritten to GoatCounter + per-channel calendar links after the lead-gen brainstorm; T39 parked). Prior: 2026-09-15 (T41: accessibility and frontend pass, PR #11). Prior: 2026-09-14 (T40: Delivery Lab offer page at `/delivery-lab/`, page gates script, ADR 0019, PR #10). Prior: 2026-06-09 (T23 deferred; T29 split into T38 website-GA4 + T39 Substack-GA4 with setup instructions). Prior: (T37: brand-voice single source of truth moved to the private vault, ADR 0018; T36 + PR #6: contact reframed call-first, duplicate email cut, book-a-call icon cache-proofed). Prior: (T35: copy pass + proof strip expanded to thirteen named
   engagements under "Where I've done the work", tagline softened. ADR 0017).
 
 ---
@@ -171,49 +171,20 @@ task board and indexes them.
   Post Inspector kept the old images (LinkedIn caches by URL), so PR #14 (`060d82c`) adds `?v=2` to the
   share-image URLs; live check: all three pages serve `?v=2`, both images 200.
 - [x] **T43** Substack renamed "Proof in the Pipeline" (byline Thiago de Faria): writing card, CLAUDE.md mirror, Substack cover re-rendered. ADR 0022.
+- [x] **T44** Front door moved to https://thiagodefaria.com; the site speaks as Thiago de Faria (vault
+  Decision #44, ADR 0023, PR #18, merged 2026-12-19 as `6d1e10f`). New "thiago de faria" lockup in the
+  Nexa Bold lettering, footer legal line for TilinTheCloud BV, share cards on `?v=3`, G5 identity gate in
+  `check_pages.py`. Old domain served by `thiagoavadore/tilinthecloud-redirect`, both domains verified in
+  the account's Pages settings. Live check 2026-12-19 09:45 CET: `scripts/check_cutover.sh` 17 PASS,
+  0 FAIL, "cutover checks green" (output pasted on PR #18). Contact form activated for the new domain and
+  a test message delivered; outside links updated by Thiago the same day. The runbook as run is this
+  file at `88d8a13`. Rollback: `gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -F cname=null`,
+  then `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=tilinthecloud.com` and revert
+  the merge.
 ### In progress
 | ID | Task | Owner | Since |
 |----|------|-------|-------|
-| T44 | Move the front door to thiagodefaria.com; site speaks as Thiago de Faria (ADR 0023) | claude | 2026-12-18 |
-
-**T44 cutover runbook.** The branch is ready and its gates are green; the steps below run in order.
-`scripts/check_cutover.sh` prints PASS/FAIL for every observation named here and changes nothing.
-
-1. `(needs: user, GitHub + GoDaddy)` Verify both domains for GitHub Pages, so nobody else can claim
-   one while no repo holds it: github.com → Settings → Pages → Add a domain, for `thiagodefaria.com`
-   and for `tilinthecloud.com`, then add the `TXT` record GitHub shows for each at GoDaddy.
-2. `(needs: user, GoDaddy)` DNS for **thiagodefaria.com** only. Remove the forwarding or parked
-   records, then add four `A` records for `@` → `185.199.108.153`, `185.199.109.153`,
-   `185.199.110.153`, `185.199.111.153`, and one `CNAME` for `www` → `thiagoavadore.github.io`.
-   In the `tilinthecloud.com` zone add nothing but the `TXT` record from step 1.
-   Observe: `scripts/check_cutover.sh dns` is green.
-3. Publish the redirect repo ahead of the switch, without a custom domain yet:
-   `gh repo create thiagoavadore/tilinthecloud-redirect --public --source ~/dev/tilinthecloud-redirect --push`,
-   then `gh api -X POST repos/thiagoavadore/tilinthecloud-redirect/pages -f 'source[branch]=main' -f 'source[path]=/'`.
-   Observe: `gh api repos/thiagoavadore/tilinthecloud-redirect/pages --jq .status` prints `built`.
-4. Switch, both halves back to back. The old domain is dark between them, and its https shows a
-   certificate error until GitHub has issued the new certificate (minutes).
-   - Merge the branch to `main`, then
-     `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=thiagodefaria.com`.
-   - In `~/dev/tilinthecloud-redirect`: `printf 'tilinthecloud.com\n' > CNAME`, commit, push, then
-     `gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -f cname=tilinthecloud.com`.
-5. Observe for each repo: `gh api repos/thiagoavadore/<repo>/pages --jq '.cname, .https_certificate.state'`
-   prints the domain and, after some minutes, `approved`. Then turn on Enforce HTTPS on both:
-   `gh api -X PUT repos/thiagoavadore/<repo>/pages -F https_enforced=true`.
-6. Observe: `scripts/check_cutover.sh` is green (new site, `www`, https, old-domain forwards, mail
-   and `writing` records unchanged). Paste the output into the PR.
-7. `(needs: user)` Send one message through the contact form on thiagodefaria.com. If FormSubmit
-   mails an activation link to the site mailbox, click it (ADR 0006).
-8. `(needs: user)` Point the outside links at the new domain: LinkedIn personal profile (website
-   link, and the header image `assets/brand/social/linkedin-personal-header.png`), LinkedIn company
-   page, Substack About and publication links, email signature, GitHub profile. Share one URL through
-   LinkedIn Post Inspector to refresh the card.
-9. Close T44: move it to Done with the PR number and the pasted live check.
-
-Rollback at step 4: clear the redirect repo's custom domain if it already holds the old one
-(`gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -F cname=null`), then
-`gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=tilinthecloud.com`
-and revert the merge; the old domain's DNS never changed.
+| -  | (none) | - | - |
 
 ### Todo / backlog
 
