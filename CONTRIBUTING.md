@@ -1,4 +1,4 @@
-# Contributing to tilinthecloud.com
+# Contributing to thiagodefaria.com
 
 Short version: nothing lives in limbo. Every bug or idea becomes a tracked item, and every real
 decision becomes an ADR.

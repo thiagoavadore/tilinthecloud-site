@@ -1,5 +1,25 @@
 # Brand assets
 
+## The thiago de faria lockup (primary since ADR 0023)
+
+The three-body mark joined to **thiago de faria** in the same Nexa Bold lettering as the company
+wordmark below: lowercase, a small space on each side of "de", "de" in copper, the two names in the
+neutral ink of the background (charcoal on light, bone or white on dark).
+
+| File | Use |
+|------|-----|
+| `thiagodefaria-logo.svg` / `.png` | Primary lockup, for light backgrounds |
+| `thiagodefaria-logo-reversed.svg` / `.png` | For dark backgrounds (white names, copper "de") |
+| `thiagodefaria-logo-site.svg` | On-site variant in the site palette (bone names, copper "de") for the dark header |
+
+**Regenerate:** `uv run scripts/render_wordmark.py` (needs Nexa Bold installed and `rsvg-convert`).
+It shapes the three words with HarfBuzz and writes the glyph outlines straight into the SVGs, so the
+files need no font to render. `--accent names` makes the names copper and "de" neutral instead.
+
+## The tilinthecloud lockup (legal entity)
+
+Kept for TilinTheCloud BV surfaces: invoices and the company LinkedIn page. No longer used on the site.
+
 The tilinthecloud logo: the three-body mark (from the site's "Three-Body System" direction)
 joined to the original wordmark. The wordmark is **Nexa Bold**, closed up to one word
 **tilinthecloud** ("tilin" copper, "thecloud" charcoal).

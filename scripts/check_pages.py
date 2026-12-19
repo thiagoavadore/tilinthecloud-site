@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Page gates for tilinthecloud.com: forbidden strings, structure, metadata, assets.
+"""Page gates for thiagodefaria.com: forbidden strings, structure, metadata, assets, identity.
 
 Run from the repo root: `python3 scripts/check_pages.py`. Exit 1 on any FAIL.
 Stdlib only, no build step (ADR 0002). Replaces the manual T08 checklist.
@@ -16,8 +16,18 @@ NOT_FOUND = ROOT / "404.html"
 LAB = ROOT / "delivery-lab" / "index.html"
 SITEMAP = ROOT / "sitemap.xml"
 NAMES_FILE = ROOT / "drafts-local" / "forbidden-names.txt"
-LAB_URL = "https://tilinthecloud.com/delivery-lab/"
-LAB_OG = "https://tilinthecloud.com/assets/brand/social/og-delivery-lab.png"
+CNAME = ROOT / "CNAME"
+ROBOTS = ROOT / "robots.txt"
+SITE = "https://thiagodefaria.com"
+OLD_SITE = "https://tilinthecloud.com"
+PERSON = "Thiago de Faria"
+LEGAL_ENTITY = "TilinTheCloud BV (KvK 42106306)"
+# The old front door in any spelling: http or https, with or without www or a trailing slash.
+OLD_FRONT_DOOR = re.compile(r"(?:https?:)?//(?:www\.)?tilinthecloud\.com\b", re.I)
+# What deliberately keeps the old name (ADR 0023): the mailbox, the newsletter subdomain, the GoatCounter code.
+KEPT = re.compile(r"info@tilinthecloud\.com|writing\.tilinthecloud\.com|tilinthecloud\.goatcounter\.com", re.I)
+LAB_URL = f"{SITE}/delivery-lab/"
+LAB_OG = f"{SITE}/assets/brand/social/og-delivery-lab.png"
 
 JARGON = ["leverage", "synergy", "align on", "double-click", "circle back"]
 LEAD_WORDS = ["Eduardo", "Stijn", "GDP", "Agentic SDLC Hub"]
@@ -144,7 +154,7 @@ def g3_metadata(name, html, canonical, og_image):
 
 
 def g4_assets(name, html):
-    refs = set(re.findall(r'(?:src|href|content)="(?:https://tilinthecloud\.com)?(/assets/[^"?#]+)(?:\?[^"]*)?"', html))
+    refs = set(re.findall(r'(?:src|href|content)="(?:https://thiagodefaria\.com)?(/assets/[^"?#]+)(?:\?[^"]*)?"', html))
     for ref in sorted(refs):
         report((ROOT / ref.lstrip("/")).is_file(), "G4", f"{name}: {ref} exists")
     for ref in refs:
@@ -153,6 +163,26 @@ def g4_assets(name, html):
     for m in re.finditer(r'<(?:a|button) class="btn[^"]*"[^>]*>\s*<svg\b([^>]*)>', html):
         attrs = m.group(1)
         report('width="' in attrs and 'height="' in attrs, "G4", f"{name}: button icon SVG has width/height attributes")
+
+
+def g5_identity(pages):
+    """ADR 0023: the site speaks as the person at thiagodefaria.com; the BV is the legal line only."""
+    report(CNAME.read_text().strip() == "thiagodefaria.com", "G5", "CNAME is thiagodefaria.com")
+    report(SITE in ROBOTS.read_text() and OLD_SITE not in ROBOTS.read_text(), "G5", "robots.txt points at the thiagodefaria.com sitemap")
+    locs = re.findall(r"<loc>([^<]+)</loc>", SITEMAP.read_text())
+    report(bool(locs) and all(loc.startswith(f"{SITE}/") for loc in locs), "G5", "sitemap.xml lists only thiagodefaria.com URLs")
+    for name, html in pages:
+        title = re.search(r"<title>([^<]+)</title>", html)
+        report(bool(title) and PERSON in title.group(1), "G5", f"{name}: title names {PERSON}")
+        report(OLD_FRONT_DOOR.search(html) is None, "G5", f"{name}: no URL on the old tilinthecloud.com front door")
+        report("tilinthecloud" not in KEPT.sub("", block(html, "head")).lower(), "G5", f"{name}: head metadata does not use the company name as the brand")
+        report('src="/assets/brand/thiagodefaria-logo-site.svg" alt="thiago de faria"' in block(html, "header"), "G5", f"{name}: header logo is the thiago de faria lockup")
+        legal = re.search(r'<p class="legal">(.*?)</p>', html, re.S)
+        report(bool(legal) and PERSON in legal.group(1) and LEGAL_ENTITY in legal.group(1), "G5", f"{name}: footer names {PERSON} and {LEGAL_ENTITY}")
+        company_mentions = len(re.findall(r"tilinthecloud", KEPT.sub("", visible(html)), re.I))
+        report(company_mentions == 1, "G5", f"{name}: the company name appears once, in the footer legal line ({company_mentions})")
+    site_name = [meta(html, "property", "og:site_name") for name, html in pages if name != "404.html"]
+    report(all(n == PERSON for n in site_name), "G5", f"og:site_name is {PERSON}")
 
 
 def main():
@@ -165,11 +195,13 @@ def main():
     if lab is not None:
         g1_forbidden("delivery-lab/index.html", lab, True)
     g2_structure(home, lab, nf)
-    g3_metadata("index.html", home, "https://tilinthecloud.com/", "https://tilinthecloud.com/assets/brand/social/og-cover.png")
+    g3_metadata("index.html", home, f"{SITE}/", f"{SITE}/assets/brand/social/og-cover.png")
     if lab is not None:
         g3_metadata("delivery-lab/index.html", lab, LAB_URL, LAB_OG)
-    for name, html in (("index.html", home), ("404.html", nf)) + ((("delivery-lab/index.html", lab),) if lab else ()):
+    pages = (("index.html", home), ("404.html", nf)) + ((("delivery-lab/index.html", lab),) if lab else ())
+    for name, html in pages:
         g4_assets(name, html)
+    g5_identity(pages)
     print()
     if failures:
         print(f"{len(failures)} FAIL")

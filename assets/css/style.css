@@ -1,5 +1,5 @@
 /* ============================================================
-   tilinthecloud.com  ·  "Three-Body System"
+   thiagodefaria.com  ·  "Three-Body System"
    Clash Display (display) + Switzer (body), self-hosted.
    Ink ground, bone text, one molten copper accent.
    ============================================================ */
@@ -123,10 +123,11 @@ section { position: relative; }
   display: flex; align-items: center; justify-content: space-between;
   height: 68px;
 }
-.brand { display: inline-flex; align-items: center; }
+.brand { display: inline-flex; align-items: center; flex-shrink: 0; }
 .brand-logo { height: 30px; width: auto; display: block; }
-@media (max-width: 420px) { .brand-logo { height: 26px; } }
 .nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
+/* The name lockup is wider than the old wordmark, so phones get a smaller logo and a tighter nav */
+@media (max-width: 420px) { .brand-logo { height: 24px; } .nav { gap: .75rem; } }
 .nav a { font-weight: 500; font-size: .95rem; color: var(--bone-dim); padding-block: .3rem; transition: color .2s var(--ease); }
 .nav a:hover { color: var(--bone); }
 .nav .nav-cta {
@@ -135,8 +136,8 @@ section { position: relative; }
 }
 .nav .nav-cta:hover { border-color: var(--copper); color: var(--copper-lo); }
 /* Phones keep the offer link so the Lab stays reachable from the header; the rest lives in the footer */
-@media (max-width: 560px) { .nav .nav-plain:not(.nav-offer) { display: none; } }
-@media (max-width: 360px) { .nav .nav-offer { display: none; } }
+@media (max-width: 580px) { .nav .nav-plain:not(.nav-offer) { display: none; } }
+@media (max-width: 374px) { .nav .nav-offer { display: none; } }
 
 /* ---------- Buttons ---------- */
 .btn {

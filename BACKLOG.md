@@ -40,7 +40,10 @@ task board and indexes them.
   SSH alias from `~/.ssh/config`; plain `git@github.com` will not auth with the loaded key).
 - **Direction:** "Three-Body System" (Clash Display + Switzer, ink ground, copper accent,
   animated three-body mark). See ADR [0003](./docs/decisions/0003-three-body-visual-direction.md).
-- **Last updated:** 2026-09-23 by `claude` (T42 closed: AI-governance positioning live, PR #13, ADR 0021). Prior: 2026-09-15 (T38 closed: GoatCounter click counting live, PR #12, live check pasted). Prior: 2026-09-15 (T38 rewritten to GoatCounter + per-channel calendar links after the lead-gen brainstorm; T39 parked). Prior: 2026-09-15 (T41: accessibility and frontend pass, PR #11). Prior: 2026-09-14 (T40: Delivery Lab offer page at `/delivery-lab/`, page gates script, ADR 0019, PR #10). Prior: 2026-06-09 (T23 deferred; T29 split into T38 website-GA4 + T39 Substack-GA4 with setup instructions). Prior: (T37: brand-voice single source of truth moved to the private vault, ADR 0018; T36 + PR #6: contact reframed call-first, duplicate email cut, book-a-call icon cache-proofed). Prior: (T35: copy pass + proof strip expanded to thirteen named
+- **Pending cutover (T44):** the branch `feat/personal-domain-front-door` moves the front door to
+  https://thiagodefaria.com and makes the site speak as Thiago de Faria (ADR 0023). Until T44's
+  runbook runs, production is still tilinthecloud.com.
+- **Last updated:** 2026-12-18 by `claude` (T44 opened: move to thiagodefaria.com, ADR 0023). Prior: 2026-09-23 by `claude` (T42 closed: AI-governance positioning live, PR #13, ADR 0021). Prior: 2026-09-15 (T38 closed: GoatCounter click counting live, PR #12, live check pasted). Prior: 2026-09-15 (T38 rewritten to GoatCounter + per-channel calendar links after the lead-gen brainstorm; T39 parked). Prior: 2026-09-15 (T41: accessibility and frontend pass, PR #11). Prior: 2026-09-14 (T40: Delivery Lab offer page at `/delivery-lab/`, page gates script, ADR 0019, PR #10). Prior: 2026-06-09 (T23 deferred; T29 split into T38 website-GA4 + T39 Substack-GA4 with setup instructions). Prior: (T37: brand-voice single source of truth moved to the private vault, ADR 0018; T36 + PR #6: contact reframed call-first, duplicate email cut, book-a-call icon cache-proofed). Prior: (T35: copy pass + proof strip expanded to thirteen named
   engagements under "Where I've done the work", tagline softened. ADR 0017).
 
 ---
@@ -171,7 +174,46 @@ task board and indexes them.
 ### In progress
 | ID | Task | Owner | Since |
 |----|------|-------|-------|
-| -  | (none) | - | - |
+| T44 | Move the front door to thiagodefaria.com; site speaks as Thiago de Faria (ADR 0023) | claude | 2026-12-18 |
+
+**T44 cutover runbook.** The branch is ready and its gates are green; the steps below run in order.
+`scripts/check_cutover.sh` prints PASS/FAIL for every observation named here and changes nothing.
+
+1. `(needs: user, GitHub + GoDaddy)` Verify both domains for GitHub Pages, so nobody else can claim
+   one while no repo holds it: github.com → Settings → Pages → Add a domain, for `thiagodefaria.com`
+   and for `tilinthecloud.com`, then add the `TXT` record GitHub shows for each at GoDaddy.
+2. `(needs: user, GoDaddy)` DNS for **thiagodefaria.com** only. Remove the forwarding or parked
+   records, then add four `A` records for `@` → `185.199.108.153`, `185.199.109.153`,
+   `185.199.110.153`, `185.199.111.153`, and one `CNAME` for `www` → `thiagoavadore.github.io`.
+   In the `tilinthecloud.com` zone add nothing but the `TXT` record from step 1.
+   Observe: `scripts/check_cutover.sh dns` is green.
+3. Publish the redirect repo ahead of the switch, without a custom domain yet:
+   `gh repo create thiagoavadore/tilinthecloud-redirect --public --source ~/dev/tilinthecloud-redirect --push`,
+   then `gh api -X POST repos/thiagoavadore/tilinthecloud-redirect/pages -f 'source[branch]=main' -f 'source[path]=/'`.
+   Observe: `gh api repos/thiagoavadore/tilinthecloud-redirect/pages --jq .status` prints `built`.
+4. Switch, both halves back to back. The old domain is dark between them, and its https shows a
+   certificate error until GitHub has issued the new certificate (minutes).
+   - Merge the branch to `main`, then
+     `gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=thiagodefaria.com`.
+   - In `~/dev/tilinthecloud-redirect`: `printf 'tilinthecloud.com\n' > CNAME`, commit, push, then
+     `gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -f cname=tilinthecloud.com`.
+5. Observe for each repo: `gh api repos/thiagoavadore/<repo>/pages --jq '.cname, .https_certificate.state'`
+   prints the domain and, after some minutes, `approved`. Then turn on Enforce HTTPS on both:
+   `gh api -X PUT repos/thiagoavadore/<repo>/pages -F https_enforced=true`.
+6. Observe: `scripts/check_cutover.sh` is green (new site, `www`, https, old-domain forwards, mail
+   and `writing` records unchanged). Paste the output into the PR.
+7. `(needs: user)` Send one message through the contact form on thiagodefaria.com. If FormSubmit
+   mails an activation link to the site mailbox, click it (ADR 0006).
+8. `(needs: user)` Point the outside links at the new domain: LinkedIn personal profile (website
+   link, and the header image `assets/brand/social/linkedin-personal-header.png`), LinkedIn company
+   page, Substack About and publication links, email signature, GitHub profile. Share one URL through
+   LinkedIn Post Inspector to refresh the card.
+9. Close T44: move it to Done with the PR number and the pasted live check.
+
+Rollback at step 4: clear the redirect repo's custom domain if it already holds the old one
+(`gh api -X PUT repos/thiagoavadore/tilinthecloud-redirect/pages -F cname=null`), then
+`gh api -X PUT repos/thiagoavadore/tilinthecloud-site/pages -f cname=tilinthecloud.com`
+and revert the merge; the old domain's DNS never changed.
 
 ### Todo / backlog
 
